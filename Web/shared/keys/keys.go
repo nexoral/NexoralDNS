@@ -8,7 +8,6 @@ import "fmt"
 const (
 	ServiceStatus           = "dns-server-status"
 	DomainDNSRecord         = "Domain_DNS_Record"
-	DNSQueryDetailsStore    = "DNS_QUERY"
 	DashboardAnaliticalData = "DashboardAnaliticalDataStats"
 )
 

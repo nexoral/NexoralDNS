@@ -5,7 +5,6 @@ describe('CacheKeys / QueueKeys / DNS_QUERY_STATUS_KEYS', () => {
   it('exposes the stable Redis cache key names', () => {
     expect(CacheKeys.Service_Status).toBe('dns-server-status');
     expect(CacheKeys.Domain_DNS_Record).toBe('Domain_DNS_Record');
-    expect(CacheKeys.DnsQueryDetailsStore).toBe('DNS_QUERY');
     expect(CacheKeys.DashboardAnaliticalData).toBe('DashboardAnaliticalDataStats');
   });
 
