@@ -24,7 +24,7 @@
     "@fastify/swagger-ui": "^6.1.1",
     "bcryptjs": "^3.0.2",
     "fastify": "^5.6.0",
-    "mongodb": "^6.20.0",
+    "mongodb": "^7.10.1",
     "nexoraldns-shared": "file:../shared",
     "pino": "^10.3.1",
     "redis": "^5.10.0",
