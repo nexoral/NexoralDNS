@@ -211,7 +211,7 @@ export class MongoCollectionManager {
               { $set: { apiKey: reEncrypted } },
             );
           } catch (err) {
-            logger.warn({ err }, 'Failed to migrate legacy service apiKey encryption');
+            logger.warn('Failed to migrate legacy service apiKey encryption', err);
           }
         }
       }
