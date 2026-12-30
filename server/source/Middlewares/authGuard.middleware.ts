@@ -54,7 +54,7 @@ export class authGuard {
     }
 
     const requestPath = (fastifyRequest.url || '').split('?')[0];
-    if (decoded.data?.passwordUpdatedAt === null && !PASSWORD_CHANGE_ALLOWED_PATHS.has(requestPath)) {
+    if (decoded.data?.passwordUpdatedAt == null && !PASSWORD_CHANGE_ALLOWED_PATHS.has(requestPath)) {
       return responser.send(
         'Password change required before accessing this resource',
         StatusCodes.FORBIDDEN,

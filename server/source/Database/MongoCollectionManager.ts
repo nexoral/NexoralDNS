@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Collection, Document } from 'mongodb';
-import { logger, MongoConnectionManager, Encrypt } from 'nexoraldns-shared';
+import { logger, MongoConnectionManager, Encrypt, Decrypt } from 'nexoraldns-shared';
 import { DB_DEFAULT_CONFIGS } from '../core/key';
 import cluster from 'cluster';
 import Bcrypt from '../helper/bcrypt.helper';
@@ -178,12 +178,13 @@ export class MongoCollectionManager {
       }
 
       // Insert service config
+      const encryptionKey = process.env.SERVICE_ENC_KEY || getJWTSecret();
       const serviceConfig = await serviceCol.findOne({ SERVICE_NAME: DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.SERVICE_NAME });
       if (!serviceConfig) {
         await serviceCol.insertOne({
           SERVICE_NAME: DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.SERVICE_NAME,
           CLOUD_URL: DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.CLOUD_URL,
-          apiKey: await Encrypt(JSON.stringify(DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.API_KEY) ?? '', process.env.SERVICE_ENC_KEY || getJWTSecret()),
+          apiKey: await Encrypt(JSON.stringify(DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.API_KEY) ?? '', encryptionKey),
           createdAt: Date.now(),
           DefaultTTL: DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.DefaultTTL,
           Service_Status: DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.Service_Status,
@@ -195,6 +196,19 @@ export class MongoCollectionManager {
           List_of_Connected_Devices_Info: DB_DEFAULT_CONFIGS.DefaultValues.ServiceConfigs.List_of_Connected_Devices_Info,
         });
         logger.info('✅ Default service config created');
+      } else if (typeof serviceConfig.apiKey === 'string' && serviceConfig.apiKey) {
+        try {
+          const legacyDecrypted = await Decrypt(serviceConfig.apiKey, process.arch);
+          if (legacyDecrypted) {
+            const reEncrypted = await Encrypt(legacyDecrypted, encryptionKey);
+            await serviceCol.updateOne(
+              { _id: serviceConfig._id },
+              { $set: { apiKey: reEncrypted } },
+            );
+          }
+        } catch {
+          // Already encrypted with a non-process.arch key
+        }
       }
 
       logger.info('🎉 RBAC setup completed');
