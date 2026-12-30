@@ -148,8 +148,8 @@ describe('MongoCollectionManager.initialize', () => {
 
     expect(updateOne).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ err: expect.any(Error) }),
       expect.stringMatching(/Failed to migrate legacy service apiKey/),
+      expect.any(Error),
     );
   });
 
