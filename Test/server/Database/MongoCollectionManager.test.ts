@@ -130,6 +130,29 @@ describe('MongoCollectionManager.initialize', () => {
     expect(await Decrypt(updatedCiphertext, 'strong-test-secret-key')).toBe(JSON.stringify('test-api-key'));
   });
 
+  it('logs a warning when migrating a legacy service apiKey fails to write', async () => {
+    clusterState.isPrimary = true;
+    vi.stubEnv('SERVICE_ENC_KEY', 'strong-test-secret-key');
+    const { Encrypt, logger } = await import('nexoraldns-shared');
+    const legacyCiphertext = await Encrypt(JSON.stringify('test-api-key'), process.arch);
+
+    const updateOne = vi.fn().mockRejectedValue(new Error('write failed'));
+    const existingDb = makeDb(() => makeCol({
+      countDocuments: vi.fn().mockResolvedValue(5),
+      findOne: vi.fn().mockResolvedValue({ _id: 'existing', apiKey: legacyCiphertext }),
+      updateOne,
+    }));
+    const { manager } = setup(existingDb);
+
+    await manager.initialize();
+
+    expect(updateOne).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
+      expect.stringMatching(/Failed to migrate legacy service apiKey/),
+    );
+  });
+
   it('rethrows when the underlying connection fails', async () => {
     const connectionManager = { connect: vi.fn().mockRejectedValue(new Error('no db')) } as unknown as MongoConnectionManager;
     await expect(new MongoCollectionManager(connectionManager).initialize()).rejects.toThrow('no db');

@@ -197,17 +197,22 @@ export class MongoCollectionManager {
         });
         logger.info('✅ Default service config created');
       } else if (typeof serviceConfig.apiKey === 'string' && serviceConfig.apiKey) {
+        let legacyDecrypted = '';
         try {
-          const legacyDecrypted = await Decrypt(serviceConfig.apiKey, process.arch);
-          if (legacyDecrypted) {
+          legacyDecrypted = await Decrypt(serviceConfig.apiKey, process.arch);
+        } catch {
+          // Already encrypted with a non-process.arch key
+        }
+        if (legacyDecrypted) {
+          try {
             const reEncrypted = await Encrypt(legacyDecrypted, encryptionKey);
             await serviceCol.updateOne(
               { _id: serviceConfig._id },
               { $set: { apiKey: reEncrypted } },
             );
+          } catch (err) {
+            logger.warn({ err }, 'Failed to migrate legacy service apiKey encryption');
           }
-        } catch {
-          // Already encrypted with a non-process.arch key
         }
       }
 
