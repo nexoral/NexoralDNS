@@ -22,16 +22,16 @@
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@types/amqplib": "^0.10.8",
     "@types/node": "^24.13.2",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "amqplib": "^0.10.9",
     "bcryptjs": "^3.0.3",
     "crypto-js": "^4.2.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^5.9.2",
+    "mongodb": "^7.10.1",
     "pino": "^10.3.1",
     "redis": "^5.9.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.10",
-    "zod": "^3.25.76"
+    "vitest": "^4.1.12",
+    "zod": "^4.6.7"
   }
 }
