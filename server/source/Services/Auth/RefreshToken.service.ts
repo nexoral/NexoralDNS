@@ -3,7 +3,7 @@ import BuildResponse from "../../helper/responseBuilder.helper";
 import { StatusCodes } from "nexoraldns-shared";
 import { ObjectId } from "mongodb";
 
-import { DB_DEFAULT_CONFIGS } from "../../core/key";
+import { AUTH_COOKIE_OPTIONS, DB_DEFAULT_CONFIGS } from "../../core/key";
 import container from "../../container/appContainer";
 import { MongoCollectionManager } from '../../Database/MongoCollectionManager';
 import { RedisCacheService } from "../../Redis/Redis.cache";
@@ -91,19 +91,13 @@ export default class RefreshTokenService {
     (reply as unknown as {
       setCookie(name: string, value: string, options: Record<string, unknown>): void;
     }).setCookie('access_token', newAccessToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
+      ...AUTH_COOKIE_OPTIONS,
       maxAge: 30 * 60,
     });
     (reply as unknown as {
       setCookie(name: string, value: string, options: Record<string, unknown>): void;
     }).setCookie('refresh_token', newRefreshToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
+      ...AUTH_COOKIE_OPTIONS,
       maxAge: 48 * 60 * 60,
     });
 

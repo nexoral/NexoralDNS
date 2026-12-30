@@ -5,7 +5,7 @@ import BuildResponse from "../../helper/responseBuilder.helper";
 import { StatusCodes } from "nexoraldns-shared";
 import { ObjectId } from "mongodb";
 
-import { DB_DEFAULT_CONFIGS } from "../../core/key";
+import { AUTH_COOKIE_OPTIONS, DB_DEFAULT_CONFIGS } from "../../core/key";
 import Bcrypt from "../../helper/bcrypt.helper";
 import { generateAccessToken, generateRefreshToken } from "../../helper/jwt.helper";
 import { RedisCacheService } from "../../Redis/Redis.cache";
@@ -119,19 +119,13 @@ export default class LoginService {
     (reply as unknown as {
       setCookie(name: string, value: string, options: Record<string, unknown>): void;
     }).setCookie('access_token', accessToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
+      ...AUTH_COOKIE_OPTIONS,
       maxAge: 30 * 60, // 30 minutes
     });
     (reply as unknown as {
       setCookie(name: string, value: string, options: Record<string, unknown>): void;
     }).setCookie('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
+      ...AUTH_COOKIE_OPTIONS,
       maxAge: 48 * 60 * 60, // 48 hours
     });
 

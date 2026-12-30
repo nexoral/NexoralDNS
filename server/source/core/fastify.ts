@@ -17,11 +17,19 @@ import { initializeAIContentDomainGroup } from "../utilities/InitializeAIContent
 
 
 export default function FastifyServer() {
+  const trustProxyEnv = process.env.TRUST_PROXY;
+  const trustProxy =
+    trustProxyEnv === "true"
+      ? true
+      : trustProxyEnv === "false"
+        ? false
+        : trustProxyEnv || "loopback";
+  const jsonBodyLimit = 2 * 1024 * 1024; // 2MB
 
   const NexoralServer = Fastify({
     logger: false, // Disable default logging
-    trustProxy: true, // Trust the reverse proxy headers
-    bodyLimit: 52428800, // Set body limit to 50MB
+    trustProxy,
+    bodyLimit: jsonBodyLimit,
     requestTimeout: 30000, // Abort slow requests after 30s
   });
 
@@ -48,7 +56,7 @@ export default function FastifyServer() {
   // Configure JSON parsing
   NexoralServer.addContentTypeParser(
     "application/json",
-    { parseAs: "string", bodyLimit: 52428800 },
+    { parseAs: "string", bodyLimit: jsonBodyLimit },
     (req, body, done) => {
       try {
         const json = JSON.parse(body as string);
@@ -59,26 +67,26 @@ export default function FastifyServer() {
     },
   );
 
-
-
   // ====== Swagger setup ======
-  NexoralServer.register(swagger, {
-    swagger: {
-      info: {
-        title: 'NexoralDNS API',
-        description: 'Full API documentation for NexoralDNS Server',
-        version: '1.0.1',
+  if (process.env.NODE_ENV !== "production" || process.env.ENABLE_SWAGGER === "true") {
+    NexoralServer.register(swagger, {
+      swagger: {
+        info: {
+          title: 'NexoralDNS API',
+          description: 'Full API documentation for NexoralDNS Server',
+          version: '1.0.1',
+        },
+        consumes: ['application/json'],
+        produces: ['application/json'],
       },
-      consumes: ['application/json'],
-      produces: ['application/json'],
-    },
-  });
+    });
 
-  NexoralServer.register(swaggerUI, {
-    routePrefix: '/docs', // Swagger UI will be available at /docs
-    uiConfig: { docExpansion: 'full' },
-    staticCSP: true,
-  });
+    NexoralServer.register(swaggerUI, {
+      routePrefix: '/docs', // Swagger UI will be available at /docs
+      uiConfig: { docExpansion: 'full' },
+      staticCSP: true,
+    });
+  }
 
 
 

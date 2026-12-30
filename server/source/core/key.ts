@@ -10,6 +10,15 @@ export enum ServerKeys {
   DEFAULT_KEY_TIMESTAMP = Date.now()
 }
 
+export const COOKIE_SECURE = process.env.COOKIE_SECURE === "true";
+
+export const AUTH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: COOKIE_SECURE,
+  sameSite: "lax" as const,
+  path: "/",
+};
+
 // Config for CORS
 export const CORS_CONFIG = {
   ORIGIN: "*",
