@@ -11,6 +11,13 @@ export interface authGuardFastifyRequest extends FastifyRequest {
   body: any;
 }
 
+const PASSWORD_CHANGE_ALLOWED_PATHS = new Set([
+  '/api/auth/change-password',
+  '/api/auth/logout',
+  '/api/auth/verify',
+  '/api/auth/refresh-token',
+]);
+
 export class authGuard {
   public static async isAuthenticated(
     fastifyRequest: authGuardFastifyRequest,
@@ -43,6 +50,15 @@ export class authGuard {
       return responser.send(
         'Session expired or logged out, please login again',
         StatusCodes.UNAUTHORIZED
+      );
+    }
+
+    const requestPath = (fastifyRequest.url || '').split('?')[0];
+    if (decoded.data?.passwordUpdatedAt == null && !PASSWORD_CHANGE_ALLOWED_PATHS.has(requestPath)) {
+      return responser.send(
+        'Password change required before accessing this resource',
+        StatusCodes.FORBIDDEN,
+        'Password Change Required'
       );
     }
 
