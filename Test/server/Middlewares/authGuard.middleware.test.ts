@@ -7,7 +7,7 @@ const { containerMock, verifyTokenMock } = vi.hoisted(() => ({
 vi.mock('@server/source/container/appContainer', () => ({ default: containerMock }));
 vi.mock('@server/source/helper/jwt.helper', () => ({ verifyToken: verifyTokenMock }));
 
-import { authGuard } from '@server/source/Middlewares/authGuard.middleware';
+import { authGuard, type authGuardFastifyRequest } from '@server/source/Middlewares/authGuard.middleware';
 import { createFakeReply } from '../_testUtils/fakeReply';
 import { createFakeRequest } from '../_testUtils/fakeRequest';
 
@@ -78,14 +78,59 @@ describe('authGuard.isAuthenticated', () => {
   it('attaches the decoded user and sends nothing on success', async () => {
     const { tokenExtractor, sessionStore } = setup();
     tokenExtractor.extract.mockReturnValue('tok');
-    verifyTokenMock.mockReturnValue({ valid: true, data: { _id: 'u1', username: 'alice' } });
+    verifyTokenMock.mockReturnValue({
+      valid: true,
+      data: { _id: 'u1', username: 'alice', passwordUpdatedAt: 1700000000000 },
+    });
     sessionStore.getSession.mockResolvedValue({ isLoggedIn: true });
-    const req = createFakeRequest();
+    const req = createFakeRequest() as unknown as authGuardFastifyRequest;
     const fake = createFakeReply();
 
-    await authGuard.isAuthenticated(req as any, fake.reply);
+    await authGuard.isAuthenticated(req, fake.reply);
 
     expect(fake.sent).toBe(false);
-    expect((req as any).user).toEqual({ _id: 'u1', username: 'alice' });
+    expect(req.user).toEqual({ _id: 'u1', username: 'alice', passwordUpdatedAt: 1700000000000 });
+  });
+
+  it('rejects with 403 on non-auth routes when passwordUpdatedAt is null', async () => {
+    const { tokenExtractor, sessionStore } = setup();
+    tokenExtractor.extract.mockReturnValue('tok');
+    verifyTokenMock.mockReturnValue({ valid: true, data: { _id: 'u1', username: 'admin', passwordUpdatedAt: null } });
+    sessionStore.getSession.mockResolvedValue({ isLoggedIn: true });
+    const req = Object.assign(createFakeRequest(), { url: '/api/users/list' }) as unknown as authGuardFastifyRequest;
+    const fake = createFakeReply();
+
+    await authGuard.isAuthenticated(req, fake.reply);
+
+    expect(fake.statusCode).toBe(403);
+    expect(req.user).toBeUndefined();
+  });
+
+  it('rejects with 403 on non-auth routes when passwordUpdatedAt claim is missing', async () => {
+    const { tokenExtractor, sessionStore } = setup();
+    tokenExtractor.extract.mockReturnValue('tok');
+    verifyTokenMock.mockReturnValue({ valid: true, data: { _id: 'u1', username: 'admin' } });
+    sessionStore.getSession.mockResolvedValue({ isLoggedIn: true });
+    const req = Object.assign(createFakeRequest(), { url: '/api/users/list' }) as unknown as authGuardFastifyRequest;
+    const fake = createFakeReply();
+
+    await authGuard.isAuthenticated(req, fake.reply);
+
+    expect(fake.statusCode).toBe(403);
+    expect(req.user).toBeUndefined();
+  });
+
+  it('allows auth allowlist routes when passwordUpdatedAt is null', async () => {
+    const { tokenExtractor, sessionStore } = setup();
+    tokenExtractor.extract.mockReturnValue('tok');
+    verifyTokenMock.mockReturnValue({ valid: true, data: { _id: 'u1', username: 'admin', passwordUpdatedAt: null } });
+    sessionStore.getSession.mockResolvedValue({ isLoggedIn: true });
+    const req = Object.assign(createFakeRequest(), { url: '/api/auth/change-password' }) as unknown as authGuardFastifyRequest;
+    const fake = createFakeReply();
+
+    await authGuard.isAuthenticated(req, fake.reply);
+
+    expect(fake.sent).toBe(false);
+    expect(req.user).toEqual({ _id: 'u1', username: 'admin', passwordUpdatedAt: null });
   });
 });

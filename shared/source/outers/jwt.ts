@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import crypto from "crypto";
 import jwt, { SignOptions } from "jsonwebtoken";
 
 type str = string;
@@ -13,7 +14,7 @@ const NumFunction = (length: number = 1, WithZero: boolean = true): number => {
   const FilteredArray = WithZero === false ? NumbersArray.filter((num) => num !== 0) : NumbersArray;
   let result = "";
   for (let i = 0; i < length; i++) {
-    const randomIndex = Math.floor(Math.random() * FilteredArray.length);
+    const randomIndex = crypto.randomInt(0, FilteredArray.length);
     result += `${FilteredArray[randomIndex]}`;
   }
   return Number(result);
@@ -29,7 +30,7 @@ const MixedFunction = (length: number = 1, isCAPITAL: boolean = false): string =
   ];
   let result = "";
   for (let i = 0; i < length; i++) {
-    const randomIndex = Math.floor(Math.random() * Mixed.length);
+    const randomIndex = crypto.randomInt(0, Mixed.length);
     const char = Mixed[randomIndex];
     result += isCAPITAL ? char.toUpperCase() : char;
   }
@@ -38,7 +39,7 @@ const MixedFunction = (length: number = 1, isCAPITAL: boolean = false): string =
 
 const BooleanFunction = (): boolean => {
   const ArrayOFboolean = [true, false];
-  const randomIndex = Math.floor(Math.random() * ArrayOFboolean.length);
+  const randomIndex = crypto.randomInt(0, ArrayOFboolean.length);
   return ArrayOFboolean[randomIndex];
 };
 
@@ -57,7 +58,10 @@ class Jwt {
   private cipherList: string[];
 
   constructor(signatureKey?: string) {
-    this.signatureKey = signatureKey ?? "secret";
+    if (!signatureKey || !signatureKey.trim()) {
+      throw new Error("JWT signatureKey is required and cannot be empty");
+    }
+    this.signatureKey = signatureKey;
     this.cipherList = cipherList;
   }
 

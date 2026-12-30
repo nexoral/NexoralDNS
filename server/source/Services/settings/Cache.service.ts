@@ -44,6 +44,11 @@ export default class CacheService {
   public async deleteSpecificDNSCache (MatchedKey: string, reply: FastifyReply) {
     const redisCacheService = container.get<RedisCacheService>('RedisCacheService');
     const Responser = new BuildResponse(reply, StatusCodes.OK, "Cache operation");
+
+    if (!MatchedKey || !MatchedKey.startsWith(CacheKeys.Domain_DNS_Record) || MatchedKey.includes('*')) {
+      return Responser.send(false, StatusCodes.BAD_REQUEST, "Invalid DNS cache key");
+    }
+
     // check if exist or not
     if (await redisCacheService.exists(MatchedKey)){
       if (await redisCacheService.delete(MatchedKey)){

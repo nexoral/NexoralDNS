@@ -154,7 +154,7 @@ export default async function SettingsRouter(fastify: FastifyInstance, _options:
         },
       }
     },
-    preHandler: [authGuard.isAuthenticated],
+    preHandler: [authGuard.isAuthenticated, PermissionGuard.canAccess(4, 8)],
     handler: SettingsController.deleteAllDNSCache
   });
 
@@ -180,7 +180,7 @@ export default async function SettingsRouter(fastify: FastifyInstance, _options:
         }
       }
     },
-    preHandler: [authGuard.isAuthenticated],
+    preHandler: [authGuard.isAuthenticated, PermissionGuard.canAccess(4, 8)],
     handler: SettingsController.deleteSpecificDnsKey
   });
 
