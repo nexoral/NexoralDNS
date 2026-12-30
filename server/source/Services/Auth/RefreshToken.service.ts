@@ -69,6 +69,7 @@ export default class RefreshTokenService {
       username: userDetails.username,
       roleId: String(userDetails.roleId),
       permissionCodes,
+      passwordUpdatedAt: userDetails.passwordUpdatedAt ?? null,
     });
     // Rotate refresh token on every use — old one is invalidated immediately
     const newRefreshToken = generateRefreshToken({ _id: userId });

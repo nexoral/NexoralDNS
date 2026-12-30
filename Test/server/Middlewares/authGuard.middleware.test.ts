@@ -88,4 +88,32 @@ describe('authGuard.isAuthenticated', () => {
     expect(fake.sent).toBe(false);
     expect((req as any).user).toEqual({ _id: 'u1', username: 'alice' });
   });
+
+  it('rejects with 403 on non-auth routes when passwordUpdatedAt is null', async () => {
+    const { tokenExtractor, sessionStore } = setup();
+    tokenExtractor.extract.mockReturnValue('tok');
+    verifyTokenMock.mockReturnValue({ valid: true, data: { _id: 'u1', username: 'admin', passwordUpdatedAt: null } });
+    sessionStore.getSession.mockResolvedValue({ isLoggedIn: true });
+    const req = Object.assign(createFakeRequest(), { url: '/api/users/list' });
+    const fake = createFakeReply();
+
+    await authGuard.isAuthenticated(req as any, fake.reply);
+
+    expect(fake.statusCode).toBe(403);
+    expect((req as any).user).toBeUndefined();
+  });
+
+  it('allows auth allowlist routes when passwordUpdatedAt is null', async () => {
+    const { tokenExtractor, sessionStore } = setup();
+    tokenExtractor.extract.mockReturnValue('tok');
+    verifyTokenMock.mockReturnValue({ valid: true, data: { _id: 'u1', username: 'admin', passwordUpdatedAt: null } });
+    sessionStore.getSession.mockResolvedValue({ isLoggedIn: true });
+    const req = Object.assign(createFakeRequest(), { url: '/api/auth/change-password' });
+    const fake = createFakeReply();
+
+    await authGuard.isAuthenticated(req as any, fake.reply);
+
+    expect(fake.sent).toBe(false);
+    expect((req as any).user).toEqual({ _id: 'u1', username: 'admin', passwordUpdatedAt: null });
+  });
 });
